@@ -1,0 +1,8 @@
+$kind: http-request
+name: 'Approve Assessment'
+method: POST
+url: '{{baseUrl}}/api/assessments/{{assessmentId}}/approve'
+order: 3000
+headers:
+  - key: Authorization
+    value: 'Bearer {{authToken}}'

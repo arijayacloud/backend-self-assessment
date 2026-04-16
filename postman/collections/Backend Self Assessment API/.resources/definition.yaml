@@ -1,0 +1,5 @@
+$kind: collection
+name: Backend Self Assessment API
+variables:
+  baseUrl: http://localhost:8000
+  baseIP: http://10.179.222.37:8000/api

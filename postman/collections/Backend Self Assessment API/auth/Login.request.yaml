@@ -1,0 +1,47 @@
+$kind: http-request
+name: Login
+method: POST
+url: '{{baseUrl}}/api/login'
+order: 1000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "user@example.com",
+      "password": "secret123"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status is 200 or 401", function () {
+        pm.expect([200, 401]).to.include(pm.response.code);
+      });
+
+      pm.test("Response time is below 2000ms", function () {
+        pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+
+      if (pm.response.code === 200) {
+        const jsonData = pm.response.json();
+
+        pm.test("Successful login response contains token and user", function () {
+          pm.expect(jsonData).to.have.property("token");
+          pm.expect(jsonData).to.have.property("user");
+        });
+
+        if (jsonData.token) {
+          pm.environment.set("authToken", jsonData.token);
+        }
+      }
+
+      if (pm.response.code === 401) {
+        const jsonData = pm.response.json();
+
+        pm.test("Unauthorized response contains message", function () {
+          pm.expect(jsonData).to.have.property("message");
+        });
+      }

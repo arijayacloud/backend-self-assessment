@@ -1,0 +1,8 @@
+$kind: http-request
+name: 'Reject Assessment'
+method: POST
+url: '{{baseUrl}}/api/assessments/{{assessmentId}}/reject'
+order: 4000
+headers:
+  - key: Authorization
+    value: 'Bearer {{authToken}}'

@@ -1,0 +1,25 @@
+$kind: http-request
+name: 'Create Assessment'
+method: POST
+url: '{{baseUrl}}/api/assessments'
+order: 2000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{authToken}}'
+body:
+  type: json
+  content: |-
+    {
+      "details": [
+        {
+          "criteria_id": 1,
+          "score": 4
+        },
+        {
+          "criteria_id": 2,
+          "score": 3
+        }
+      ]
+    }

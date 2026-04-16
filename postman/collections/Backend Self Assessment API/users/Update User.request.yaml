@@ -1,0 +1,18 @@
+$kind: http-request
+name: 'Update User'
+method: PUT
+url: '{{baseUrl}}/api/users/{{userId}}'
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{authToken}}'
+body:
+  type: json
+  content: |-
+    {
+      "name": "John Doe Updated",
+      "email": "john.updated@example.com",
+      "role": "karyawan"
+    }

@@ -1,0 +1,5 @@
+$kind: http-request
+name: 'Get Criteria'
+method: GET
+url: '{{baseUrl}}/api/criteria'
+order: 1776057154774
