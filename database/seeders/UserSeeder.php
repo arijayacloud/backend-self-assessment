@@ -16,6 +16,18 @@ class UserSeeder extends Seeder
             'password' => Hash::make('123456'),
             'role' => 'guru',
         ]);
+        User::create([
+            'name' => 'Guru B',
+            'email' => 'b@test.com',
+            'password' => Hash::make('123456'),
+            'role' => 'guru',
+        ]);
+        User::create([
+            'name' => 'Guru C',
+            'email' => 'c@test.com',
+            'password' => Hash::make('123456'),
+            'role' => 'guru',
+        ]);
 
         User::create([
             'name' => 'Kepala Sekolah',

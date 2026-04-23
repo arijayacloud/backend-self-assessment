@@ -1,48 +1,130 @@
 @extends('admin.layouts.app')
 
-@section('title', isset($user) ? 'Edit User' : 'Tambah User')
-
 @section('content')
 
-<div class="card" style="max-width:500px;">
+<div class="container mt-4">
 
-    <h3>{{ isset($user) ? 'Edit User' : 'Tambah User' }}</h3>
-
-    <form method="POST" action="{{ isset($user) ? '/admin/users/'.$user->id : '/admin/users' }}">
-        @csrf
-
-        @if(isset($user))
-            @method('PUT')
-        @endif
-
-        <div style="margin-top:10px;">
-            <label>Nama</label>
-            <input type="text" name="name" value="{{ $user->name ?? '' }}">
+    <div class="card shadow-sm">
+        <div class="card-header">
+            <h5 class="mb-0">Tambah User</h5>
         </div>
 
-        <div style="margin-top:10px;">
-            <label>Email</label>
-            <input type="email" name="email" value="{{ $user->email ?? '' }}">
+        <div class="card-body">
+
+            {{-- ERROR GLOBAL --}}
+            @if($errors->any())
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        @foreach($errors->all() as $e)
+                            <li>{{ $e }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form action="{{ route('admin.users.store') }}" method="POST">
+                @csrf
+
+                <div class="row">
+
+                    {{-- NAMA --}}
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Nama</label>
+                        <input type="text"
+                               name="name"
+                               value="{{ old('name') }}"
+                               class="form-control @error('name') is-invalid @enderror"
+                               placeholder="Masukkan nama">
+
+                        @error('name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    {{-- EMAIL --}}
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email"
+                               name="email"
+                               value="{{ old('email') }}"
+                               class="form-control @error('email') is-invalid @enderror"
+                               placeholder="Masukkan email">
+
+                        @error('email')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    {{-- PASSWORD --}}
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password"
+                               name="password"
+                               class="form-control @error('password') is-invalid @enderror"
+                               placeholder="Masukkan password">
+
+                        @error('password')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    {{-- KONFIRMASI PASSWORD --}}
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Konfirmasi Password</label>
+                        <input type="password"
+                               name="password_confirmation"
+                               class="form-control"
+                               placeholder="Ulangi password">
+                    </div>
+
+                    {{-- ROLE --}}
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Role</label>
+                        <select name="role"
+                                class="form-select @error('role') is-invalid @enderror">
+
+                            <option value="">-- Pilih Role --</option>
+
+                            <option value="admin" {{ old('role') == 'admin' ? 'selected' : '' }}>
+                                Admin
+                            </option>
+
+                            <option value="kepsek" {{ old('role') == 'kepsek' ? 'selected' : '' }}>
+                                Kepala Sekolah
+                            </option>
+
+                            <option value="yayasan" {{ old('role') == 'yayasan' ? 'selected' : '' }}>
+                                Yayasan
+                            </option>
+
+                            <option value="guru" {{ old('role') == 'guru' ? 'selected' : '' }}>
+                                Guru
+                            </option>
+
+                        </select>
+
+                        @error('role')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                </div>
+
+                {{-- ACTION --}}
+                <div class="d-flex justify-content-between mt-3">
+                    <a href="{{ route('admin.users.index') }}" class="btn btn-secondary">
+                        Kembali
+                    </a>
+
+                    <button type="submit" class="btn btn-primary">
+                        Simpan
+                    </button>
+                </div>
+
+            </form>
+
         </div>
-
-        <div style="margin-top:10px;">
-            <label>Password</label>
-            <input type="password" name="password">
-            <small>Kosongkan jika tidak ingin mengubah</small>
-        </div>
-
-        <div style="margin-top:10px;">
-            <label>Role</label>
-            <select name="role">
-                <option value="guru" {{ ($user->role ?? '') == 'guru' ? 'selected' : '' }}>Guru</option>
-                <option value="kepsek" {{ ($user->role ?? '') == 'kepsek' ? 'selected' : '' }}>Kepsek</option>
-                <option value="admin" {{ ($user->role ?? '') == 'admin' ? 'selected' : '' }}>Admin</option>
-            </select>
-        </div>
-
-        <button type="submit" style="margin-top:20px;">Simpan</button>
-
-    </form>
+    </div>
 
 </div>
 

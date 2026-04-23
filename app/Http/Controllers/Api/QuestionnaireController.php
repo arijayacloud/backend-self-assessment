@@ -4,16 +4,41 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class QuestionnaireController extends Controller
 {
+
     public function my(Request $request)
     {
-        $user = $request->user();
+        $userId = Auth::id();
+        $date = $request->date;
 
-        $data = $user->questionnaires()->get();
+        // VALIDASI
+        if (!$date) {
+            return response()->json([
+                'message' => 'Tanggal wajib diisi'
+            ], 422);
+        }
 
-        return response()->json($data);
+        $questionnaires = DB::table('questionnaire_user')
+            ->join('questionnaires', 'questionnaires.id', '=', 'questionnaire_user.questionnaire_id')
+            ->leftJoin('questionnaire_categories', 'questionnaire_categories.id', '=', 'questionnaires.category_id')
+            ->where('questionnaire_user.user_id', $userId)
+            ->whereDate('questionnaire_user.assigned_date', $date)
+            ->where('questionnaires.is_active', 1)
+
+            ->select(
+                'questionnaires.id',
+                'questionnaires.name',
+                'questionnaires.weight',
+                'questionnaire_categories.name as category'
+            )
+            ->orderBy('questionnaire_categories.name')
+            ->get();
+
+        return response()->json($questionnaires);
     }
 
     public function myQuestionnaireStatus(Request $request)

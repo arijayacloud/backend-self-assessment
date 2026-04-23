@@ -3,7 +3,7 @@
 @section('content')
 
 @if(session('success'))
-    <div class="alert alert-success">{{ session('success') }}</div>
+<div class="alert alert-success">{{ session('success') }}</div>
 @endif
 
 
@@ -15,18 +15,34 @@
         @csrf
 
         {{-- ================= USER SELECT ================= --}}
-        <div class="card p-3 mb-3">
-            <label class="form-label">Pilih Guru / Karyawan</label>
 
-            <select name="user_id" class="form-control" required>
-                <option value="">-- Pilih User --</option>
-                @foreach($users as $u)
-                    <option value="{{ $u->id }}">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Pilih Guru / Karyawan</span>
+                <button type="button" class="btn btn-sm btn-secondary" id="select-all">
+                    Pilih Semua
+                </button>
+            </div>
+
+            <div class="card-body">
+                <select name="user_ids[]"
+                    id="select-users"
+                    class="form-control"
+                    multiple
+                    required>
+
+                    @foreach($users as $u)
+                    <option value="{{ $u->id }}"
+                        {{ in_array($u->id, $assignedToday) ? 'disabled' : '' }}>
                         {{ $u->name }}
+                        {{ in_array($u->id, $assignedToday) ? '(Sudah hari ini)' : '' }}
                     </option>
-                @endforeach
-            </select>
+                    @endforeach
+
+                </select>
+            </div>
         </div>
+
 
         {{-- ================= QUESTIONNAIRE ================= --}}
         <div class="card p-3">
@@ -35,42 +51,42 @@
 
             @foreach($categories as $cat)
 
-                <div class="mb-3">
+            <div class="mb-3">
 
-                    {{-- CATEGORY HEADER --}}
-                    <div class="bg-dark text-white p-2 rounded">
-                        {{ $cat->name }}
-                    </div>
-
-                    {{-- QUESTION LIST --}}
-                    <div class="border p-2">
-
-                        @forelse($cat->questionnaires as $q)
-                            <div class="form-check">
-                                <input class="form-check-input"
-                                       type="checkbox"
-                                       name="questionnaires[]"
-                                       value="{{ $q->id }}"
-                                       id="q{{ $q->id }}">
-
-                                <label class="form-check-label" for="q{{ $q->id }}">
-                                    {{ $q->name }}
-
-                                    <span class="badge {{ $q->type === 'positive' ? 'bg-success' : 'bg-danger' }}">
-                                        {{ $q->type }}
-                                    </span>
-
-                                    <span class="badge bg-secondary">
-                                        weight: {{ $q->weight }}
-                                    </span>
-                                </label>
-                            </div>
-                        @empty
-                            <small class="text-muted">Tidak ada data</small>
-                        @endforelse
-
-                    </div>
+                {{-- CATEGORY HEADER --}}
+                <div class="bg-dark text-white p-2 rounded">
+                    {{ $cat->name }}
                 </div>
+
+                {{-- QUESTION LIST --}}
+                <div class="border p-2">
+
+                    @forelse($cat->questionnaires as $q)
+                    <div class="form-check">
+                        <input class="form-check-input"
+                            type="checkbox"
+                            name="questionnaires[]"
+                            value="{{ $q->id }}"
+                            id="q{{ $q->id }}">
+
+                        <label class="form-check-label" for="q{{ $q->id }}">
+                            {{ $q->name }}
+
+                            <span class="badge {{ $q->type === 'positive' ? 'bg-success' : 'bg-danger' }}">
+                                {{ $q->type }}
+                            </span>
+
+                            <span class="badge bg-secondary">
+                                weight: {{ $q->weight }}
+                            </span>
+                        </label>
+                    </div>
+                    @empty
+                    <small class="text-muted">Tidak ada data</small>
+                    @endforelse
+
+                </div>
+            </div>
 
             @endforeach
 
@@ -86,5 +102,25 @@
     </form>
 
 </div>
+
+<script>
+    $(document).ready(function() {
+        $('#select-users').select2({
+            placeholder: "Pilih satu atau lebih guru",
+            allowClear: true,
+            width: '100%'
+        });
+    });
+
+    $('#select-all').click(function() {
+        let allValues = [];
+
+        $('#select-users option').each(function() {
+            allValues.push($(this).val());
+        });
+
+        $('#select-users').val(allValues).trigger('change');
+    });
+</script>
 
 @endsection

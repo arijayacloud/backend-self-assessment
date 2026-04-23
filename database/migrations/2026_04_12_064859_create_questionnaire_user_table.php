@@ -15,10 +15,13 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('questionnaire_id')->constrained()->cascadeOnDelete();
+             $table->date('assigned_date')->nullable();
+            $table->boolean('is_completed')->default(false);
+            $table->timestamp('completed_at')->nullable();
             $table->timestamps();
 
 
-            $table->unique(['user_id', 'questionnaire_id']);
+            $table->unique(['user_id', 'questionnaire_id', 'assigned_date'], 'unique_user_questionnaire_date');
         });
     }
 

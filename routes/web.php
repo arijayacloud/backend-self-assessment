@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
 
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -10,79 +11,133 @@ use App\Http\Controllers\Admin\QuestionnaireController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\TrackingController;
 
-
 /*
 |--------------------------------------------------------------------------
-| Admin Routes
+| ROOT
 |--------------------------------------------------------------------------
 */
 
+Route::get('/', function () {
+
+    if (!Auth::check()) {
+        return redirect()->route('login');
+    }
+
+    return match (Auth::user()->role) {
+        'admin'   => redirect()->route('admin.dashboard'),
+        'kepsek'  => redirect()->route('admin.dashboard'),
+        'yayasan' => redirect()->route('admin.dashboard'),
+        'guru'    => redirect('/dashboard'), // optional
+        default   => redirect()->route('login'),
+    };
+});
+
 /*
-    |--------------------------------------------------------------------------
-    | Guest Routes (Belum login)
-    |--------------------------------------------------------------------------
-    */
+|--------------------------------------------------------------------------
+| GUEST (BELUM LOGIN)
+|--------------------------------------------------------------------------
+*/
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 });
 
-Route::prefix('admin')->name('admin.')->group(function () {
+/*
+|--------------------------------------------------------------------------
+| ADMIN AREA
+|--------------------------------------------------------------------------
+*/
 
-    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::prefix('admin')
+    ->name('admin.')
+    ->middleware(['auth'])
+    ->group(function () {
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | Authenticated Routes
-    |--------------------------------------------------------------------------
-    */
-    Route::middleware('auth')->group(function () {
-
-        // Logout
+        // 🔐 Logout
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-        // Dashboard
+        // 🏠 Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         /*
         |--------------------------------------------------------------------------
-        | Users (CRUD)
+        | USERS (ADMIN ONLY)
         |--------------------------------------------------------------------------
         */
-        Route::resource('users', UserController::class)->except(['show']);
+        Route::middleware('role:admin')->group(function () {
+            Route::resource('users', UserController::class)->except(['show']);
+        });
 
         /*
         |--------------------------------------------------------------------------
-        | Assessments
+        | ASSESSMENT (KEPSEK)
         |--------------------------------------------------------------------------
         */
-        Route::get('/assessments', [AssessmentController::class, 'index'])->name('assessments.index');
-        Route::post('/assessments/{id}/approve', [AssessmentController::class, 'approve'])->name('assessments.approve');
-        Route::post('/assessments/{id}/reject', [AssessmentController::class, 'reject'])->name('assessments.reject');
+        Route::middleware('role:kepsek,admin')->group(function () {
 
+            Route::get('/assessments', [AssessmentController::class, 'index'])
+                ->name('assessments.index');
+
+            Route::post('/assessments/{id}/approve', [AssessmentController::class, 'approve'])
+                ->name('assessments.approve');
+
+            Route::post('/assessments/{id}/reject', [AssessmentController::class, 'reject'])
+                ->name('assessments.reject');
+        });
 
         /*
         |--------------------------------------------------------------------------
-        | Questionnaires (CRUD + Assign)
+        | QUESTIONNAIRE (ADMIN ONLY)
         |--------------------------------------------------------------------------
         */
-        Route::get('/questionnaires', [QuestionnaireController::class, 'index']);
-        Route::post('/questionnaires', [QuestionnaireController::class, 'store']);
-        Route::post('/questionnaires/{id}/update', [QuestionnaireController::class, 'update']);
-        Route::delete('/questionnaires/{id}', [QuestionnaireController::class, 'destroy']);
-        Route::post('/questionnaires/{id}/toggle', [QuestionnaireController::class, 'toggle']);
+        Route::middleware('role:admin')->group(function () {
 
-        // Assign questionnaire
-        Route::get('/questionnaires/assign', [QuestionnaireController::class, 'assignForm'])->name('questionnaires.assign');
-        Route::post('/questionnaires/assign', [QuestionnaireController::class, 'assignStore'])->name('questionnaires.assign.assignStore');
+            Route::get('/questionnaires', [QuestionnaireController::class, 'index'])
+                ->name('questionnaires.index');
 
-        //Report
+            Route::post('/questionnaires', [QuestionnaireController::class, 'store'])
+                ->name('questionnaires.store');
 
-        Route::get('/report', [ReportController::class, 'index'])->name('report.index');
-        Route::get('/report/{id}', [ReportController::class, 'show'])->name('report.show');
+            Route::post('/questionnaires/{id}/update', [QuestionnaireController::class, 'update'])
+                ->name('questionnaires.update');
 
-        // Tracking
-        Route::get('/tracking', [TrackingController::class, 'index']);
+            Route::delete('/questionnaires/{id}', [QuestionnaireController::class, 'destroy'])
+                ->name('questionnaires.destroy');
+
+            Route::post('/questionnaires/{id}/toggle', [QuestionnaireController::class, 'toggle'])
+                ->name('questionnaires.toggle');
+
+            // Assign
+            Route::get('/questionnaires/assign', [QuestionnaireController::class, 'assignForm'])
+                ->name('questionnaires.assign');
+
+            Route::post('/questionnaires/assign', [QuestionnaireController::class, 'assignStore'])
+                ->name('questionnaires.assign.store');
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | TRACKING (KEPSEK + YAYASAN)
+        |--------------------------------------------------------------------------
+        */
+        Route::middleware('role:kepsek,yayasan,admin')->group(function () {
+
+            Route::get('/tracking', [TrackingController::class, 'index'])
+                ->name('tracking.index');
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | REPORT (YAYASAN + ADMIN)
+        |--------------------------------------------------------------------------
+        */
+        Route::middleware('role:yayasan,admin')->group(function () {
+
+            Route::get('/report', [ReportController::class, 'index'])
+                ->name('report.index');
+
+            Route::get('/report/{id}', [ReportController::class, 'show'])
+                ->name('report.show');
+        });
     });
-});

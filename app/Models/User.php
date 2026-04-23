@@ -57,4 +57,9 @@ class User extends Authenticatable
             ->withPivot(['is_completed', 'completed_at'])
             ->withTimestamps();
     }
+
+    public function assessments()
+    {
+        return $this->hasMany(Assessment::class);
+    }
 }
