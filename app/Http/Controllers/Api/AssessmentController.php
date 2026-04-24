@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Assessment;
 use App\Models\AssessmentDetail;
 use App\Models\Questionnaire;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class AssessmentController extends Controller
@@ -14,107 +15,127 @@ class AssessmentController extends Controller
     // =========================
     // SUBMIT ASSESSMENT
     // =========================
+
     public function store(Request $request)
     {
-        $user = $request->user();
+        $userId = Auth::id();
+        $date = $request->date;
+        $details = $request->details;
 
-        // ✅ VALIDASI
-        $request->validate([
-            'details' => 'required|array|min:1',
-            'details.*.questionnaire_id' => 'required|exists:questionnaires,id',
-            'details.*.score' => 'required|integer|min:1|max:5',
-        ]);
+        // ===============================
+        // VALIDASI BASIC
+        // ===============================
+        if (!$date) {
+            return response()->json(['message' => 'Tanggal wajib diisi'], 422);
+        }
 
-        // ❗ CEGAH DOUBLE SUBMIT
-        $exists = \App\Models\Assessment::where('user_id', $user->id)
-            ->whereDate('created_at', now())
+        if (!is_array($details) || count($details) == 0) {
+            return response()->json(['message' => 'Detail kosong'], 422);
+        }
+
+        // ===============================
+        // 🔥 ANTI DOUBLE SUBMIT
+        // ===============================
+        $exists = Assessment::where('user_id', $userId)
+            ->whereDate('submitted_at', $date)
             ->exists();
 
         if ($exists) {
             return response()->json([
-                'message' => 'Sudah submit hari ini'
-            ], 400);
+                'message' => 'Assessment sudah pernah dikirim'
+            ], 409);
         }
-
-        // 🔒 VALIDASI ASSIGNMENT
-        $allowedIds = $user->questionnaires()->pluck('questionnaires.id')->toArray();
 
         DB::beginTransaction();
 
         try {
 
-            // ✅ BUAT HEADER
-            $assessment = \App\Models\Assessment::create([
-                'user_id' => $user->id,
+            // ===============================
+            // 🔥 HITUNG TOTAL SCORE (WEIGHTED)
+            // ===============================
+            $totalScore = 0;
+            $maxScore = 0;
+            $assignedCount = DB::table('questionnaire_user')
+                ->where('user_id', $userId)
+                ->whereDate('assigned_date', $date)
+                ->count();
+
+            if (count($details) != $assignedCount) {
+                return response()->json([
+                    'message' => 'Semua pertanyaan harus diisi'
+                ], 422);
+            }
+
+            foreach ($details as $d) {
+
+                $questions = Questionnaire::whereIn(
+                    'id',
+                    collect($details)->pluck('questionnaire_id')
+                )->get()->keyBy('id');
+
+                $question = $questions->get($d['questionnaire_id']);
+
+                if (!$question) {
+                    throw new \Exception('Question tidak valid');
+                }
+
+                
+
+                $score = (int) $d['score'];
+                $weight = $question->weight ?? 1;
+                // 🔥 HANDLE NEGATIVE QUESTION
+                if ($question->type == 'negative') {
+                    $score = (5 + 1) - $score; // 🔥 dibalik
+                }
+
+                $totalScore += ($score * $weight);
+                $maxScore += (5 * $weight);
+            }
+
+
+
+            $finalScore = $maxScore > 0
+                ? ($totalScore / $maxScore) * 100
+                : 0;
+
+            // ===============================
+            // SIMPAN ASSESSMENT
+            // ===============================
+            $assessment = Assessment::create([
+                'user_id' => $userId,
+                // 'assessment_date' => $date,
+                'total_score' => $finalScore,
                 'status' => 'submitted',
-                'total_score' => 0
+                'submitted_at' => now(),
             ]);
 
-            $total = 0;
-            $totalWeight = 0;
-
-            foreach ($request->details as $item) {
-
-                // ❗ VALIDASI MILIK USER
-                if (!in_array($item['questionnaire_id'], $allowedIds)) {
-                    continue;
-                }
-
-                $q = \App\Models\Questionnaire::find($item['questionnaire_id']);
-                if (!$q) continue;
-
-                $raw = $item['score'];
-
-                // 🔥 LOGIC TYPE
-                if ($q->type == 'negative') {
-                    $adjusted = 6 - $raw;
-                } else {
-                    $adjusted = $raw;
-                }
-
-                // 🔥 WEIGHT
-                $final = $adjusted * $q->weight;
-
-                // 💾 SIMPAN DETAIL
-                \App\Models\AssessmentDetail::create([
+            // ===============================
+            // SIMPAN DETAIL
+            // ===============================
+            foreach ($details as $d) {
+                AssessmentDetail::create([
                     'assessment_id' => $assessment->id,
-                    'questionnaire_id' => $q->id,
-                    'score' => $raw,
-                    'final_score' => $final,
+                    'questionnaire_id' => $d['questionnaire_id'],
+                    'score' => $d['score'],
+                    'final_score' => $d['score'] * ($questions->get($d['questionnaire_id'])->weight ?? 1)
                 ]);
-
-                $total += $final;
-                $totalWeight += $q->weight;
             }
-
-            // ❗ VALIDASI AKHIR
-            if ($totalWeight == 0) {
-                DB::rollBack();
-                return response()->json(['message' => 'Data tidak valid'], 400);
-            }
-
-            // 🎯 NORMALISASI 0–100
-            $max = 5 * $totalWeight;
-            $score = ($total / $max) * 100;
-
-            $assessment->update([
-                'total_score' => round($score, 2)
-            ]);
-
-            
 
             DB::commit();
 
             return response()->json([
                 'message' => 'Berhasil submit',
-                'total_score' => round($score, 2)
+                'total_score' => $totalScore,
+                'final_score' => $finalScore,
+                'max_score' => $maxScore,
+
             ]);
         } catch (\Exception $e) {
 
             DB::rollBack();
 
             return response()->json([
-                'message' => 'Error',
+                'message' => 'Gagal submit',
                 'error' => $e->getMessage()
             ], 500);
         }

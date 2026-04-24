@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ class QuestionnaireController extends Controller
             ->join('questionnaires', 'questionnaires.id', '=', 'questionnaire_user.questionnaire_id')
             ->leftJoin('questionnaire_categories', 'questionnaire_categories.id', '=', 'questionnaires.category_id')
             ->where('questionnaire_user.user_id', $userId)
-            ->whereDate('questionnaire_user.assigned_date', $date)
+            ->whereDate('questionnaire_user.assigned_date', Carbon::parse($date))
             ->where('questionnaires.is_active', 1)
 
             ->select(

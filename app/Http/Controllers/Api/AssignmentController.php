@@ -7,6 +7,7 @@ use App\Models\Assessment;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon as SupportCarbon;
 use Illuminate\Support\Facades\Auth;
 
 class AssignmentController extends Controller
@@ -17,14 +18,14 @@ class AssignmentController extends Controller
 
         $assignments = DB::table('questionnaire_user')
             ->where('user_id', $userId)
-            ->selectRaw('assigned_date as date, COUNT(*) as total_question')
-            ->groupBy('assigned_date')
-            ->orderBy('assigned_date', 'desc')
+            ->selectRaw('created_at as date, COUNT(*) as total_question')
+            ->groupBy('created_at')
+            ->orderBy('created_at', 'desc')
             ->get()
             ->map(function ($item) use ($userId) {
 
                 $exists = Assessment::where('user_id', $userId)
-                    ->whereDate('assigned_date', $item->date)
+                    ->whereDate('created_at', Carbon::parse($item->date))
                     ->exists();
 
                 return [
